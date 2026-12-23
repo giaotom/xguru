@@ -923,7 +923,7 @@
     const isBusy = Boolean(ui && ui.formulaBusyKey && ui.formulaBusyKey === m.topFormulaKey);
     const hasErr = Boolean(ui && ui.formulaError && ui.formulaErrorKey === m.topFormulaKey);
     const ai = m.aiFormula;
-    const providerLabel = (p) => (p === 'xguru-pro' ? L('Pro 云端', 'Pro Cloud') : (p === 'openai-compatible' ? L('自定义 API', 'Custom API') : 'Grok'));
+    const providerLabel = (p) => (p === 'xguru-pro' ? L('Pro 云端', 'Pro Cloud') : (p === 'openai-compatible' ? ((AB && AB.isDeepSeekBaseUrl && AB.isDeepSeekBaseUrl(s.aiBaseUrl)) ? 'DeepSeek' : L('自定义 API', 'Custom API')) : 'Grok'));
     const refreshTip = ai && ai.updatedAt
       ? L(`用 AI 重新提炼（${providerLabel(ai.provider)} · ${fmtAgo(ai.updatedAt, m.now)}更新）`, `Re-analyze with AI (${providerLabel(ai.provider)} · ${fmtAgo(ai.updatedAt, m.now)})`)
       : L('用 AI 提炼爆款公式', 'Analyze viral formula with AI');
@@ -1043,24 +1043,24 @@
 
   const VELOCITY_MASCOT_SVGS = {
     sprout: `<svg class="xguru-vel-ic xguru-vm-sprout" viewBox="0 0 88 80" width="18" height="16" aria-hidden="true">
-      <path class="xguru-vm-prop" d="M48 17V6" stroke="#16a34a" stroke-width="4.4" stroke-linecap="round"/>
-      <path class="xguru-vm-prop" fill="#86efac" d="M48 10c-4-7.5-13.5-7.5-15.5-1 3 5.5 11.5 6.5 15.5 1Z"/>
-      <path class="xguru-vm-prop" fill="#16a34a" d="M48 10c4-7.5 13.5-7.5 15.5-1-3 5.5-11.5 6.5-15.5 1Z"/>
-      <path fill="#4ade80" d="M48 16c5.2 0 9.7 2.8 11.7 7 4.8-.6 9.7 1.6 12.2 5.8 2.4 4.1 1.9 9.1-.9 12.8 3.7 3 4.8 8.2 2.3 12.5-2.5 4.4-7.7 6.5-12.7 5.4-2.4 4.2-7.1 6.9-12.6 6.9-5.4 0-10.1-2.7-12.5-6.8-5 1.1-10.2-1.1-12.7-5.5-2.4-4.3-1.4-9.4 2.3-12.5-2.9-3.6-3.3-8.6-1-12.7 2.5-4.2 7.4-6.4 12.2-5.8C38.3 18.8 42.8 16 48 16Z"/>
-      <path fill="#22c55e" fill-opacity="0.55" d="M71.9 28.8c2.4 4.1 1.9 9.1-.9 12.8 3.7 3 4.8 8.2 2.3 12.5-2.5 4.4-7.7 6.5-12.7 5.4-2.4 4.2-7.1 6.9-12.6 6.9-5.4 0-10.1-2.7-12.5-6.8-4.5 1-9.1-.8-11.7-4.4 4.4 2.4 9.7 3.2 15.4 2.4 14.3-2 25.4-13.1 27.6-27.1 1.7-1 3.5-1.4 5.1-1.7Z"/>
-      <rect fill="#0f4c24" x="39" y="33" width="5.2" height="9" rx="2.6" transform="rotate(-6 41.6 37.5)"/>
-      <rect fill="#0f4c24" x="51" y="33" width="5.2" height="9" rx="2.6" transform="rotate(6 53.6 37.5)"/>
-      <path d="M43 47c2.2 2 6.8 2 9 0" fill="none" stroke="#0f4c24" stroke-width="2.8" stroke-linecap="round"/>
+      <path class="xguru-vm-prop" d="M48 17V6" stroke="#0072B2" stroke-width="4.4" stroke-linecap="round"/>
+      <path class="xguru-vm-prop" fill="#56B4E9" d="M48 10c-4-7.5-13.5-7.5-15.5-1 3 5.5 11.5 6.5 15.5 1Z"/>
+      <path class="xguru-vm-prop" fill="#0072B2" d="M48 10c4-7.5 13.5-7.5 15.5-1-3 5.5-11.5 6.5-15.5 1Z"/>
+      <path fill="#56B4E9" d="M48 16c5.2 0 9.7 2.8 11.7 7 4.8-.6 9.7 1.6 12.2 5.8 2.4 4.1 1.9 9.1-.9 12.8 3.7 3 4.8 8.2 2.3 12.5-2.5 4.4-7.7 6.5-12.7 5.4-2.4 4.2-7.1 6.9-12.6 6.9-5.4 0-10.1-2.7-12.5-6.8-5 1.1-10.2-1.1-12.7-5.5-2.4-4.3-1.4-9.4 2.3-12.5-2.9-3.6-3.3-8.6-1-12.7 2.5-4.2 7.4-6.4 12.2-5.8C38.3 18.8 42.8 16 48 16Z"/>
+      <path fill="#1d9bf0" fill-opacity="0.55" d="M71.9 28.8c2.4 4.1 1.9 9.1-.9 12.8 3.7 3 4.8 8.2 2.3 12.5-2.5 4.4-7.7 6.5-12.7 5.4-2.4 4.2-7.1 6.9-12.6 6.9-5.4 0-10.1-2.7-12.5-6.8-4.5 1-9.1-.8-11.7-4.4 4.4 2.4 9.7 3.2 15.4 2.4 14.3-2 25.4-13.1 27.6-27.1 1.7-1 3.5-1.4 5.1-1.7Z"/>
+      <rect fill="#0b3d5c" x="39" y="33" width="5.2" height="9" rx="2.6" transform="rotate(-6 41.6 37.5)"/>
+      <rect fill="#0b3d5c" x="51" y="33" width="5.2" height="9" rx="2.6" transform="rotate(6 53.6 37.5)"/>
+      <path d="M43 47c2.2 2 6.8 2 9 0" fill="none" stroke="#0b3d5c" stroke-width="2.8" stroke-linecap="round"/>
     </svg>`,
     surging: `<svg class="xguru-vel-ic xguru-vm-surging" viewBox="0 0 88 80" width="18" height="16" aria-hidden="true">
       <g class="xguru-vm-jet">
-        <path fill="#ef4444" d="M27 51c-10 3.5-19 12-20 24 11-1 20-7.5 25-17.5Z"/>
-        <path fill="#f97316" d="M26 53.5c-7.5 2.6-14 8.5-15 17 8-.9 14.5-5.5 18.5-12.5Z"/>
+        <path fill="#d55e00" d="M27 51c-10 3.5-19 12-20 24 11-1 20-7.5 25-17.5Z"/>
+        <path fill="#e69f00" d="M26 53.5c-7.5 2.6-14 8.5-15 17 8-.9 14.5-5.5 18.5-12.5Z"/>
         <path fill="#fde047" d="M25.5 56c-4.8 1.8-9 5.5-9.5 11 5.2-.6 9.5-3.6 12-8Z"/>
       </g>
-      <path fill="#dc2626" d="M23 42c-7 2-12 7-13 13 6-1 11-3.5 14-7.5Z"/>
-      <path fill="#ef4444" d="M72 42c7 2 12 7 13 13-6-1-11-3.5-14-7.5Z"/>
-      <path fill="#ef4444" d="M48 3c5 4 8.5 9 9.6 14.5-6.2-2.2-13-2.2-19.2 0C39.5 12 43 7 48 3Z"/>
+      <path fill="#d55e00" d="M23 42c-7 2-12 7-13 13 6-1 11-3.5 14-7.5Z"/>
+      <path fill="#e66100" d="M72 42c7 2 12 7 13 13-6-1-11-3.5-14-7.5Z"/>
+      <path fill="#e69f00" d="M48 3c5 4 8.5 9 9.6 14.5-6.2-2.2-13-2.2-19.2 0C39.5 12 43 7 48 3Z"/>
       <path fill="#e2e8f0" d="M48 15c5.2 0 9.7 2.9 11.7 7.1 4.8-.6 9.7 1.6 12.2 5.9 2.4 4.2 1.9 9.2-.9 12.9 3.7 3.1 4.8 8.3 2.3 12.7-2.5 4.4-7.7 6.6-12.7 5.5-2.4 4.2-7.1 7-12.6 7-5.4 0-10.1-2.7-12.5-6.9-5 1.1-10.2-1.1-12.7-5.6-2.4-4.3-1.4-9.5 2.3-12.6-2.9-3.7-3.3-8.7-1-12.9 2.5-4.3 7.4-6.5 12.2-5.9C38.3 17.9 42.8 15 48 15Z"/>
       <path fill="#94a3b8" fill-opacity="0.55" d="M71.9 28c2.4 4.2 1.9 9.2-.9 12.9 3.7 3.1 4.8 8.3 2.3 12.7-2.5 4.4-7.7 6.6-12.7 5.5-2.4 4.2-7.1 7-12.6 7-5.4 0-10.1-2.7-12.5-6.9-4.5 1-9.2-.8-11.8-4.5 4.5 2.4 9.9 3.2 15.6 2.4 14.5-2 25.8-13.2 28-27.3 1.6-.9 3.2-1.4 4.6-1.8Z"/>
       <circle fill="#1d9bf0" stroke="#0f172a" stroke-width="2.2" cx="40" cy="36" r="5"/>
@@ -1071,8 +1071,8 @@
     </svg>`,
     viral: `<svg class="xguru-vel-ic xguru-vm-viral" viewBox="0 0 88 80" width="18" height="16" aria-hidden="true">
       <g class="xguru-vm-flame">
-        <path fill="#dc2626" d="M48 0c7 7 10 12.5 7.2 19 3.8-2.8 6-6 6.8-9.8 6 5.2 8.6 12.2 5 19.6-7.5-4.2-24.5-4.2-31.5 0-3.5-6.8-.6-14.6 6.2-19.3 0 3.5 1.4 5.9 3.7 7.4C43.2 10.4 45 5.2 48 0Z"/>
-        <path fill="#f97316" d="M48 6c4.2 4.6 6 8.2 4.4 12.6 2.3-1.7 3.7-3.8 4.2-6.2 3.8 3.4 5.2 7.8 3 12.6-4.8-2.6-15.4-2.6-19.8 0-2.2-4.4-.3-9.4 3.8-12.4 0 2.2.9 3.8 2.4 4.8C45 12.8 46.2 9.4 48 6Z"/>
+        <path fill="#d55e00" d="M48 0c7 7 10 12.5 7.2 19 3.8-2.8 6-6 6.8-9.8 6 5.2 8.6 12.2 5 19.6-7.5-4.2-24.5-4.2-31.5 0-3.5-6.8-.6-14.6 6.2-19.3 0 3.5 1.4 5.9 3.7 7.4C43.2 10.4 45 5.2 48 0Z"/>
+        <path fill="#e69f00" d="M48 6c4.2 4.6 6 8.2 4.4 12.6 2.3-1.7 3.7-3.8 4.2-6.2 3.8 3.4 5.2 7.8 3 12.6-4.8-2.6-15.4-2.6-19.8 0-2.2-4.4-.3-9.4 3.8-12.4 0 2.2.9 3.8 2.4 4.8C45 12.8 46.2 9.4 48 6Z"/>
         <path fill="#fde047" d="M48 12c2.2 2.6 3.2 4.8 2.2 7.4 2 1.8 2.6 4.4 1.4 7-2.6-1.4-8.2-1.4-10.6 0-1.2-2.4-.2-5.2 2-6.8 1.8-2.2 3.4-4.8 5-7.6Z"/>
       </g>
       <path class="xguru-vm-star" fill="#fde047" d="M13 18 15.2 23.8 21 26 15.2 28.2 13 34 10.8 28.2 5 26 10.8 23.8Z"/>
@@ -1228,9 +1228,9 @@
       <path fill="#fde047" d="M13 11 14.8 15.6 19.4 17.4 14.8 19.2 13 23.8 11.2 19.2 6.6 17.4 11.2 15.6Z"/>
       <g>
         <rect x="57" y="13" width="44" height="43" rx="9" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
-        <circle cx="65.5" cy="21" r="2" fill="#ef4444"/>
-        <circle cx="72.5" cy="21" r="2" fill="#fbbf24"/>
-        <circle cx="79.5" cy="21" r="2" fill="#22c55e"/>
+        <circle cx="65.5" cy="21" r="2" fill="#d55e00"/>
+        <circle cx="72.5" cy="21" r="2" fill="#e69f00"/>
+        <circle cx="79.5" cy="21" r="2" fill="#0072B2"/>
         <path d="M68.5 31c-2.5 0-3 1.5-3 3.2v2c0 1.4-1 2.2-2.2 2.4 1.2.2 2.2 1 2.2 2.4v2c0 1.7.5 3.2 3 3.2" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
         <path d="M89.5 31c2.5 0 3 1.5 3 3.2v2c0 1.4 1 2.2 2.2 2.4-1.2.2-2.2 1-2.2 2.4v2c0 1.7-.5 3.2-3 3.2" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
         <rect x="73" y="34.5" width="12" height="2.8" rx="1.4" fill="#fbbf24"/>
@@ -1971,12 +1971,29 @@
                 <span class="ai-eng-sub">${L('自带 Key', 'BYO Key')}</span>
               </button>
             </div>
+            ${(() => {
+              const ds = (AB && AB.DEEPSEEK_PRESET) || { baseUrl: 'https://api.deepseek.com', defaultModel: 'deepseek-flash', models: ['deepseek-flash', 'deepseek-v4-pro'] };
+              const grokOn = s.aiProvider !== 'openai-compatible' && s.aiProvider !== 'xguru-pro';
+              const dsOn = s.aiProvider === 'openai-compatible' && AB && typeof AB.isDeepSeekBaseUrl === 'function' && AB.isDeepSeekBaseUrl(s.aiBaseUrl);
+              const modelNow = String(s.aiModel || (dsOn ? ds.defaultModel : '')).trim();
+              return `<div class="ai-preset-row" data-ai-preset-row="1">
+              <button type="button" class="ai-preset-btn${grokOn ? ' on' : ''}" data-act="ai-preset" data-v="x-grok">${L('免费 X Grok', 'Free X Grok')}</button>
+              <button type="button" class="ai-preset-btn${dsOn && modelNow !== 'deepseek-v4-pro' ? ' on' : ''}" data-act="ai-preset" data-v="deepseek">DeepSeek Flash</button>
+              <button type="button" class="ai-preset-btn${dsOn && modelNow === 'deepseek-v4-pro' ? ' on' : ''}" data-act="ai-preset" data-v="deepseek-v4-pro">DeepSeek V4 Pro</button>
+            </div>
+            <div class="ai-engine-help">${L('默认使用免费的 X Grok。DeepSeek 只需粘贴你自己的 API Key，不必改 Base URL。', 'X Grok stays free and default. DeepSeek only needs your own API key.')}</div>`;
+            })()}
             <div class="set-grok-quota-box${s.aiProvider !== 'openai-compatible' && s.aiProvider !== 'xguru-pro' ? '' : ' hidden'}" data-grok-quota-box="1">
               ${renderGrokQuotaBoxInner(m, ui)}
             </div>
             <div class="set-api-box${s.aiProvider === 'openai-compatible' ? '' : ' hidden'}" data-api-box="1">
-              <input type="text" class="set-inp" data-set-str="aiBaseUrl" value="${esc(s.aiBaseUrl || '')}" placeholder="Base URL (https://api.deepseek.com/v1)">
-              <input type="text" class="set-inp" data-set-str="aiModel" value="${esc(s.aiModel || '')}" placeholder="${L('模型名（如 deepseek-chat）', 'Model (e.g. gpt-4o-mini)')}">
+              <div class="set-api-models">
+                <button type="button" class="set-api-model-chip${(s.aiModel || 'deepseek-flash') === 'deepseek-flash' ? ' on' : ''}" data-act="ai-model-chip" data-v="deepseek-flash">deepseek-flash</button>
+                <button type="button" class="set-api-model-chip${s.aiModel === 'deepseek-v4-pro' ? ' on' : ''}" data-act="ai-model-chip" data-v="deepseek-v4-pro">deepseek-v4-pro</button>
+              </div>
+              <input type="text" class="set-inp" data-set-str="aiBaseUrl" value="${esc(s.aiBaseUrl || '')}" placeholder="Base URL (https://api.deepseek.com)">
+              <input type="text" class="set-inp" data-set-str="aiModel" value="${esc(s.aiModel || '')}" placeholder="${L('模型名（如 deepseek-flash）', 'Model (e.g. deepseek-flash)')}" list="xguru-ai-models">
+              <datalist id="xguru-ai-models"><option value="deepseek-flash"></option><option value="deepseek-v4-pro"></option></datalist>
               <input type="password" class="set-inp" data-set-aikey="1" value="${esc((ui && ui.aiKeyMasked) || '')}" placeholder="${L('API Key（仅存本机）', 'API Key (stored locally)')}">
             </div>
             <div class="set-pro-ai-note${s.proActive ? ' is-active' : ' is-upsell'}${s.aiProvider === 'xguru-pro' ? '' : ' hidden'}" data-pro-ai-box="1">
@@ -4118,7 +4135,10 @@
       ? AB.resolveProviderId(settings)
       : (settings && settings.aiProvider) || 'x-grok';
     if (id === 'xguru-pro') return L('Pro 云端', 'Pro Cloud');
-    if (id === 'openai-compatible') return L('自定义 API', 'Custom API');
+    if (id === 'openai-compatible') {
+      if (AB && typeof AB.isDeepSeekBaseUrl === 'function' && AB.isDeepSeekBaseUrl(settings && settings.aiBaseUrl)) return 'DeepSeek';
+      return L('自定义 API', 'Custom API');
+    }
     return 'X Grok';
   }
 

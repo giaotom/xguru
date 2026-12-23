@@ -409,6 +409,9 @@
     s.replyGuardBatchLimit = [3, 5, 8, 10].includes(Number(s.replyGuardBatchLimit)) ? Number(s.replyGuardBatchLimit) : 5;
     s.replyGuardPeekFreq = s.replyGuardPeekFreq === 'low' ? 'low' : 'normal';
     s.replyGuardVoiceHandle = sanitizeVoiceHandle(s.replyGuardVoiceHandle);
+    if (s.aiProvider !== 'xguru-pro' && s.aiProvider !== 'openai-compatible') s.aiProvider = 'x-grok';
+    s.aiBaseUrl = String(s.aiBaseUrl || '').trim();
+    s.aiModel = String(s.aiModel || '').trim();
     return s;
   }
 
@@ -422,6 +425,9 @@
     s.replyGuardBatchLimit = [3, 5, 8, 10].includes(Number(s.replyGuardBatchLimit)) ? Number(s.replyGuardBatchLimit) : 5;
     s.replyGuardPeekFreq = s.replyGuardPeekFreq === 'low' ? 'low' : 'normal';
     s.replyGuardVoiceHandle = sanitizeVoiceHandle(s.replyGuardVoiceHandle);
+    if (s.aiProvider !== 'xguru-pro' && s.aiProvider !== 'openai-compatible') s.aiProvider = 'x-grok';
+    s.aiBaseUrl = String(s.aiBaseUrl || '').trim();
+    s.aiModel = String(s.aiModel || '').trim();
     await chrome.storage.local.set({ settings: s });
     return s;
   }

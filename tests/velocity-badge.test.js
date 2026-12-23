@@ -298,9 +298,10 @@ test('view 渲染三档小精灵流速徽章、悬停迷你仪表盘与爆款拆
     assert.ok(badgeHtml.includes(`xguru-vm-${tier}`));
     assert.ok(badgeHtml.includes('2.4K/h'));
   }
-  assert.ok(V.VELOCITY_MASCOT_SVGS.sprout.includes('#4ade80') && V.VELOCITY_MASCOT_SVGS.sprout.includes('#16a34a'));
-  assert.ok(V.VELOCITY_MASCOT_SVGS.surging.includes('#e2e8f0') && V.VELOCITY_MASCOT_SVGS.surging.includes('#ef4444') && V.VELOCITY_MASCOT_SVGS.surging.includes('#fde047'));
-  assert.ok(V.VELOCITY_MASCOT_SVGS.viral.includes('#dc2626') && V.VELOCITY_MASCOT_SVGS.viral.includes('#f97316') && V.VELOCITY_MASCOT_SVGS.viral.includes('#fde047'));
+  assert.ok(V.VELOCITY_MASCOT_SVGS.sprout.includes('#56B4E9') && V.VELOCITY_MASCOT_SVGS.sprout.includes('#0072B2'));
+  assert.ok(V.VELOCITY_MASCOT_SVGS.surging.includes('#e2e8f0') && V.VELOCITY_MASCOT_SVGS.surging.includes('#d55e00') && V.VELOCITY_MASCOT_SVGS.surging.includes('#fde047'));
+  assert.ok(V.VELOCITY_MASCOT_SVGS.viral.includes('#d55e00') && V.VELOCITY_MASCOT_SVGS.viral.includes('#e69f00') && V.VELOCITY_MASCOT_SVGS.viral.includes('#fde047'));
+  assert.ok(!V.VELOCITY_MASCOT_SVGS.sprout.includes('#16a34a') && !V.VELOCITY_MASCOT_SVGS.viral.includes('#dc2626'));
 
   const tweet = {
     id: '555',
@@ -553,15 +554,16 @@ test('net-tap.js 与 main.js 接线完整：新增时间线拦截且保留 Tweet
   assert.ok(mainCode.includes('settings.copilotFeedBtn === false'));
   assert.ok(mainCode.includes('cp.source = Object.assign({}, cp.source || {}, { isReply: false })'));
 
-  // 3. 配色与无描边约束：对齐绿/橙/红三色、去描边、深色模式不使用高亮刺眼文字色
+  // 3. 配色与无描边约束：蓝 / 黄 / 橙三档、去描边，避免红绿对比
   const stylesCode = fs.readFileSync(path.join(rootDir, 'src', 'content', 'styles.js'), 'utf8');
   for (const src of [mainCode, stylesCode]) {
-    assert.ok(src.includes('#0f6b32'));
-    assert.ok(src.includes('#c2410c'));
-    assert.ok(src.includes('#b91c1c'));
-    assert.ok(src.includes('rgba(22, 163, 74, 0.25)'));
-    assert.ok(src.includes('rgba(234, 88, 12, 0.25)'));
-    assert.ok(src.includes('rgba(220, 38, 38, 0.25)'));
+    assert.ok(src.includes('#0072B2') || src.includes('var(--ok)'));
+    assert.ok(src.includes('#9a6b00') || src.includes('#e69f00') || src.includes('var(--gold)'));
+    assert.ok(src.includes('#d55e00') || src.includes('var(--bad)'));
+    assert.ok(!src.includes('#0f6b32'));
+    assert.ok(!src.includes('#b91c1c'));
+    assert.ok(!src.includes('#00ba7c'));
+    assert.ok(!src.includes('#f4212e'));
     assert.ok(!src.includes('#36e2a7'));
     assert.ok(!src.includes('#ffd24d'));
     assert.ok(!src.includes('#ff9472'));
