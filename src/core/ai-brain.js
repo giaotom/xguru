@@ -12,6 +12,54 @@
     { id: 'openai-compatible', zh: '自定义 API', en: 'Custom API', kind: 'byok' },
   ];
 
+  const DEEPSEEK_PRESET = {
+    id: 'deepseek',
+    baseUrl: 'https://api.deepseek.com',
+    defaultModel: 'deepseek-flash',
+    models: ['deepseek-flash', 'deepseek-v4-pro'],
+  };
+
+  function hostOfUrl(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    try {
+      const u = new URL(s.includes('://') ? s : `https://${s}`);
+      return String(u.hostname || '').toLowerCase();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function isDeepSeekBaseUrl(raw) {
+    const host = hostOfUrl(raw);
+    return host === 'api.deepseek.com' || host.endsWith('.deepseek.com');
+  }
+
+  function normalizeChatCompletionsUrl(raw) {
+    let s = String(raw || '').trim().replace(/\/+$/, '');
+    if (!s) return '';
+    if (!/^https?:\/\//i.test(s)) s = `https://${s}`;
+    s = s.replace(/\/+$/, '');
+    if (/\/chat\/completions$/i.test(s)) return s;
+    return `${s}/chat/completions`;
+  }
+
+  function defaultModelForBaseUrl(baseUrl, model) {
+    const m = String(model || '').trim();
+    if (m) return m;
+    if (isDeepSeekBaseUrl(baseUrl)) return DEEPSEEK_PRESET.defaultModel;
+    return 'gpt-4o-mini';
+  }
+
+  function applyDeepSeekPreset(settings, model) {
+    const s = Object.assign({}, settings || {});
+    const nextModel = String(model || '').trim();
+    s.aiProvider = 'openai-compatible';
+    s.aiBaseUrl = DEEPSEEK_PRESET.baseUrl;
+    s.aiModel = DEEPSEEK_PRESET.models.includes(nextModel) ? nextModel : DEEPSEEK_PRESET.defaultModel;
+    return s;
+  }
+
   const defaultRegistry = new Map();
   for (const meta of BUILTIN_PROVIDERS) {
     defaultRegistry.set(meta.id, Object.assign({}, meta));
@@ -171,11 +219,16 @@
 
   const api = {
     BUILTIN_PROVIDERS,
+    DEEPSEEK_PRESET,
     registerProvider,
     getProvider,
     listProviders,
     resolveProviderId,
     isProviderReady,
+    isDeepSeekBaseUrl,
+    normalizeChatCompletionsUrl,
+    defaultModelForBaseUrl,
+    applyDeepSeekPreset,
     createBrain,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

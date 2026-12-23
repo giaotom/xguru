@@ -62,7 +62,7 @@ test('ai-brain.js 统一封装三端 AI 大脑路由并支持扩展新引擎及�
   assert.equal(r2.code, 'daily_quota_exceeded');
   assert.ok(r2.error.includes('额度已用完'));
 
-  currentSettings = { aiProvider: 'openai-compatible', aiBaseUrl: 'https://api.deepseek.com/v1', aiModel: 'deepseek-chat' };
+  currentSettings = { aiProvider: 'openai-compatible', aiBaseUrl: 'https://api.deepseek.com/v1', aiModel: 'deepseek-flash' };
   const r3 = await brain.generate('hi byok');
   assert.equal(r3.ok, true);
   assert.equal(r3.text, 'byok:https://api.deepseek.com/v1');

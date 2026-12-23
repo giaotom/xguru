@@ -4437,6 +4437,57 @@
     if (emptyEl) emptyEl.classList.toggle('hidden', shown > 0);
   }
 
+  function syncAiPresetButtons(root, provider) {
+    if (!root) return;
+    const urlInp = root.querySelector('input[data-set-str="aiBaseUrl"]');
+    const modelInp = root.querySelector('input[data-set-str="aiModel"]');
+    const url = urlInp ? String(urlInp.value || '').trim() : '';
+    const model = modelInp ? String(modelInp.value || '').trim() : '';
+    const ds = AB && typeof AB.isDeepSeekBaseUrl === 'function' ? AB.isDeepSeekBaseUrl(url) : /api\.deepseek\.com/i.test(url);
+    root.querySelectorAll('[data-act="ai-preset"]').forEach((el) => {
+      const id = el.dataset.v;
+      let on = false;
+      if (id === 'x-grok') on = provider !== 'openai-compatible' && provider !== 'xguru-pro';
+      else if (id === 'deepseek') on = provider === 'openai-compatible' && ds && model !== 'deepseek-v4-pro';
+      else if (id === 'deepseek-v4-pro') on = provider === 'openai-compatible' && ds && model === 'deepseek-v4-pro';
+      el.classList.toggle('on', on);
+    });
+  }
+
+  function applyAiPreset(root, preset) {
+    if (!root) return;
+    const grp = root.querySelector('[data-set-choice="aiProvider"]');
+    const box = root.querySelector('[data-api-box]');
+    const proBox = root.querySelector('[data-pro-ai-box]');
+    const grokBox = root.querySelector('[data-grok-quota-box]');
+    const urlInp = root.querySelector('input[data-set-str="aiBaseUrl"]');
+    const modelInp = root.querySelector('input[data-set-str="aiModel"]');
+    if (preset === 'x-grok') {
+      if (grp) {
+        grp.dataset.val = 'x-grok';
+        grp.querySelectorAll('[data-act="set-choice"]').forEach((el) => el.classList.toggle('on', el.dataset.v === 'x-grok'));
+      }
+      if (box) box.classList.add('hidden');
+      if (proBox) proBox.classList.add('hidden');
+      if (grokBox) grokBox.classList.remove('hidden');
+      refreshGrokQuota(false);
+      syncAiPresetButtons(root, 'x-grok');
+      return;
+    }
+    const model = preset === 'deepseek-v4-pro' ? 'deepseek-v4-pro' : 'deepseek-flash';
+    if (grp) {
+      grp.dataset.val = 'openai-compatible';
+      grp.querySelectorAll('[data-act="set-choice"]').forEach((el) => el.classList.toggle('on', el.dataset.v === 'openai-compatible'));
+    }
+    if (box) box.classList.remove('hidden');
+    if (proBox) proBox.classList.add('hidden');
+    if (grokBox) grokBox.classList.add('hidden');
+    if (urlInp) urlInp.value = 'https://api.deepseek.com';
+    if (modelInp) modelInp.value = model;
+    root.querySelectorAll('[data-act="ai-model-chip"]').forEach((el) => el.classList.toggle('on', el.dataset.v === model));
+    syncAiPresetButtons(root, 'openai-compatible');
+  }
+
   async function onClick(ev) {
     // 同一次按压越过拖动阈值后，松手产生的点击不再执行面板操作。
     if (draggedSincePress && ev.detail > 0) {
@@ -4712,9 +4763,24 @@
           if (proBox) proBox.classList.toggle('hidden', v !== 'xguru-pro');
           const grokBox = shadow.querySelector('[data-grok-quota-box]');
           if (grokBox) grokBox.classList.toggle('hidden', v === 'openai-compatible' || v === 'xguru-pro');
+          if (v === 'openai-compatible') {
+            const urlInp = shadow.querySelector('input[data-set-str="aiBaseUrl"]');
+            const modelInp = shadow.querySelector('input[data-set-str="aiModel"]');
+            if (urlInp && !String(urlInp.value || '').trim()) urlInp.value = 'https://api.deepseek.com';
+            if (modelInp && !String(modelInp.value || '').trim()) modelInp.value = 'deepseek-flash';
+          }
           if (v === 'x-grok') refreshGrokQuota(false);
+          syncAiPresetButtons(shadow, v);
         }
       }
+      return;
+    } else if (act === 'ai-preset') {
+      applyAiPreset(shadow, v);
+      return;
+    } else if (act === 'ai-model-chip') {
+      const modelInp = shadow.querySelector('input[data-set-str="aiModel"]');
+      if (modelInp) modelInp.value = v;
+      shadow.querySelectorAll('[data-act="ai-model-chip"]').forEach((el) => el.classList.toggle('on', el.dataset.v === v));
       return;
     } else if (act === 'refresh-grok-quota') {
       refreshGrokQuota(true);
@@ -5792,9 +5858,16 @@
       if (keyInp && keyInp.value && keyInp.value !== '••••••••' && S.saveAiKey) {
         await S.saveAiKey(keyInp.value);
       }
+      if (patch.aiProvider === 'openai-compatible') {
+        if (!patch.aiBaseUrl) patch.aiBaseUrl = 'https://api.deepseek.com';
+        if (!patch.aiModel && AB && typeof AB.isDeepSeekBaseUrl === 'function' && AB.isDeepSeekBaseUrl(patch.aiBaseUrl)) {
+          patch.aiModel = 'deepseek-flash';
+        }
+      }
       if (patch.aiProvider === 'openai-compatible' && patch.aiBaseUrl && typeof chrome !== 'undefined' && chrome.permissions && chrome.permissions.request) {
         try {
-          const u = new URL(patch.aiBaseUrl);
+          const raw = /^https?:\/\//i.test(patch.aiBaseUrl) ? patch.aiBaseUrl : `https://${patch.aiBaseUrl}`;
+          const u = new URL(raw);
           await chrome.permissions.request({ origins: [`${u.protocol}//${u.host}/*`] });
         } catch (e) { /* 忽略 */ }
       }
@@ -6005,7 +6078,7 @@
       margin-left: auto; margin-right: 4px; flex: 0 0 auto; align-self: center;
       display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 2px 7px 2px 6px;
       border-radius: 999px; border: 0; box-shadow: none;
-      background: rgba(22, 163, 74, 0.25); color: #0f6b32;
+      background: rgba(0, 114, 178, 0.18); color: #0072B2;
       font-family: inherit;
       font-size: 12px; font-weight: 700; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums;
       cursor: pointer; box-sizing: border-box;
@@ -6020,13 +6093,13 @@
     .xguru-vel-badge:hover { transform: translateY(-1px); filter: brightness(1.06); }
     .xguru-vel-badge:hover .xguru-vel-ic { transform: scale(1.12) rotate(-4deg); }
     .xguru-vel-badge.t-sprout {
-      color: #0f6b32; background: rgba(22, 163, 74, 0.25);
+      color: #0072B2; background: rgba(0, 114, 178, 0.18);
     }
     .xguru-vel-badge.t-surging {
-      color: #c2410c; background: rgba(234, 88, 12, 0.25);
+      color: #9a6b00; background: rgba(230, 159, 0, 0.22);
     }
     .xguru-vel-badge.t-viral {
-      color: #b91c1c; background: rgba(220, 38, 38, 0.25);
+      color: #d55e00; background: repeating-linear-gradient(135deg, rgba(213, 94, 0, 0.22) 0 4px, rgba(213, 94, 0, 0.08) 4px 8px);
     }
     .xguru-vel-badge.t-viral .xguru-vm-star,
     .xguru-vel-badge.t-viral .xguru-vm-star2 {
@@ -6062,11 +6135,11 @@
     :host { all: initial; }
     .xguru-vp-wrap {
       --bg: #ffffff; --fg: #0f1419; --mute: #536471; --line: #eff3f4; --soft: #f7f9f9;
-      --blue: #1d9bf0; --gold: #f5b301; --ok: #00ba7c;
+      --blue: #1d9bf0; --gold: #e69f00; --ok: #0072B2; --bad: #d55e00;
       font: 12.5px/1.4 -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, sans-serif;
       color: var(--fg);
     }
-    .xguru-vp-wrap.dark { --bg: #16181c; --fg: #e7e9ea; --mute: #8b98a5; --line: #2f3336; --soft: #202327; }
+    .xguru-vp-wrap.dark { --bg: #16181c; --fg: #e7e9ea; --mute: #8b98a5; --line: #2f3336; --soft: #202327; --blue: #56B4E9; --gold: #f0c14a; --ok: #56B4E9; --bad: #e66100; }
     .xguru-vp-card {
       width: 274px; padding: 12px; border-radius: 14px; box-sizing: border-box;
       background: var(--bg); color: var(--fg);
@@ -6083,9 +6156,9 @@
       background: var(--soft); border: 0;
     }
     .xguru-vp-mascot .xguru-vel-ic { width: 30px; height: 27px; display: block; overflow: visible; }
-    .xguru-vp-card.t-sprout .xguru-vp-mascot { background: rgba(22, 163, 74, 0.25); }
-    .xguru-vp-card.t-surging .xguru-vp-mascot { background: rgba(234, 88, 12, 0.25); }
-    .xguru-vp-card.t-viral .xguru-vp-mascot { background: rgba(220, 38, 38, 0.25); }
+    .xguru-vp-card.t-sprout .xguru-vp-mascot { background: rgba(0, 114, 178, 0.18); }
+    .xguru-vp-card.t-surging .xguru-vp-mascot { background: rgba(230, 159, 0, 0.22); }
+    .xguru-vp-card.t-viral .xguru-vp-mascot { background: rgba(213, 94, 0, 0.2); }
     .xguru-vp-main { flex: 1; min-width: 0; }
     .xguru-vp-vel-row { display: flex; align-items: center; gap: 6px; }
     .xguru-vp-vel { font-size: 18px; font-weight: 800; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
@@ -6093,9 +6166,9 @@
       font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; border: 0;
       background: var(--soft); color: var(--mute);
     }
-    .xguru-vp-card.t-sprout .xguru-vp-tier { background: rgba(22, 163, 74, 0.25); color: #0f6b32; }
-    .xguru-vp-card.t-surging .xguru-vp-tier { background: rgba(234, 88, 12, 0.25); color: #c2410c; }
-    .xguru-vp-card.t-viral .xguru-vp-tier { background: rgba(220, 38, 38, 0.25); color: #b91c1c; }
+    .xguru-vp-card.t-sprout .xguru-vp-tier { background: rgba(0, 114, 178, 0.18); color: #0072B2; }
+    .xguru-vp-card.t-surging .xguru-vp-tier { background: rgba(230, 159, 0, 0.22); color: #9a6b00; }
+    .xguru-vp-card.t-viral .xguru-vp-tier { background: repeating-linear-gradient(135deg, rgba(213, 94, 0, 0.22) 0 4px, rgba(213, 94, 0, 0.08) 4px 8px); color: #d55e00; }
     .xguru-vp-mood { font-size: 11.5px; color: var(--mute); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .xguru-vp-score-card {
       padding: 8px 9px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); margin-bottom: 9px;
@@ -6106,9 +6179,9 @@
     .xguru-vp-bar { height: 5px; border-radius: 999px; background: rgba(15, 20, 25, .07); overflow: hidden; }
     .xguru-vp-wrap.dark .xguru-vp-bar { background: rgba(255, 255, 255, .1); }
     .xguru-vp-bar i { display: block; height: 100%; border-radius: 999px; background: var(--blue); }
-    .xguru-vp-card.t-sprout .xguru-vp-bar i { background: linear-gradient(90deg, #34d399, #00ba7c); }
-    .xguru-vp-card.t-surging .xguru-vp-bar i { background: linear-gradient(90deg, #fbbf24, #f97316); }
-    .xguru-vp-card.t-viral .xguru-vp-bar i { background: linear-gradient(90deg, #fb923c, #f4212e); }
+    .xguru-vp-card.t-sprout .xguru-vp-bar i { background: linear-gradient(90deg, #56B4E9, #0072B2); }
+    .xguru-vp-card.t-surging .xguru-vp-bar i { background: linear-gradient(90deg, #f0c14a, #e69f00); }
+    .xguru-vp-card.t-viral .xguru-vp-bar i { background: repeating-linear-gradient(135deg, #e66100 0 5px, #d55e00 5px 10px); }
     .xguru-vp-attr { margin-top: 6px; font-size: 11px; font-weight: 600; color: var(--blue); }
     .xguru-vp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 10px; }
     .xguru-vp-cell {

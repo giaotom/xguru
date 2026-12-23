@@ -30,14 +30,36 @@
     return true;
   }
 
+  function normalizeChatCompletionsUrl(raw) {
+    let s = String(raw || '').trim().replace(/\/+$/, '');
+    if (!s) return '';
+    if (!/^https?:\/\//i.test(s)) s = `https://${s}`;
+    s = s.replace(/\/+$/, '');
+    if (/\/chat\/completions$/i.test(s)) return s;
+    return `${s}/chat/completions`;
+  }
+
+  function isDeepSeekBaseUrl(raw) {
+    try {
+      const s = String(raw || '').trim();
+      if (!s) return false;
+      const u = new URL(s.includes('://') ? s : `https://${s}`);
+      const host = String(u.hostname || '').toLowerCase();
+      return host === 'api.deepseek.com' || host.endsWith('.deepseek.com');
+    } catch (e) {
+      return false;
+    }
+  }
+
   async function callOpenAiCompat(payload) {
-    const baseUrl = String((payload && payload.baseUrl) || '').trim().replace(/\/+$/, '');
-    const model = String((payload && payload.model) || '').trim() || 'gpt-4o-mini';
+    const baseUrl = String((payload && payload.baseUrl) || '').trim();
+    const url = normalizeChatCompletionsUrl(baseUrl);
+    const requestedModel = String((payload && payload.model) || '').trim();
+    const model = requestedModel || (isDeepSeekBaseUrl(baseUrl) ? 'deepseek-flash' : 'gpt-4o-mini');
     const apiKey = String((payload && payload.apiKey) || '').trim();
     const prompt = String((payload && payload.prompt) || '').trim();
-    if (!baseUrl) throw new Error('请先在设置中填写 API Base URL');
+    if (!url) throw new Error('请先在设置中填写 API Base URL');
     if (!prompt) throw new Error('提示词为空');
-    const url = `${baseUrl}/chat/completions`;
     const headers = { 'content-type': 'application/json' };
     if (apiKey) headers.authorization = `Bearer ${apiKey}`;
     const controller = new AbortController();
@@ -177,7 +199,7 @@
     });
   }
 
-  const api = { X_HOME_URL, isXDomainUrl, handleActionClick, callOpenAiCompat, callXguruProApi, fetchPublicPacksPreview };
+  const api = { X_HOME_URL, isXDomainUrl, handleActionClick, normalizeChatCompletionsUrl, isDeepSeekBaseUrl, callOpenAiCompat, callXguruProApi, fetchPublicPacksPreview };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.XP = Object.assign(root.XP || {}, { background: api });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

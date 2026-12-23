@@ -11,6 +11,8 @@
   const H = 1350;
   const FONT = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif';
   const BLUE = '#1d9bf0';
+  const OK = '#0072B2';
+  const BAD = '#d55e00';
   const INK = '#0f1419';
   const MUTE = '#536471';
   const LINE = '#eff3f4';
@@ -190,7 +192,7 @@
         [L('蓝V曝光（估算）', 'Est. verified'), estVerified != null ? V_.fmtCount(estVerified) : '—', BLUE],
         [L('今日总曝光', "Today's views"), '+' + V_.fmtCount(trackedSum), INK, L(`${itemCount} 篇`, `${itemCount} posts`), true],
         changePct != null
-          ? [L('较昨日同期', 'vs yesterday'), `${changePct >= 0 ? '+' : ''}${Math.round(changePct * 100)}%`, changePct >= 0 ? '#00a36c' : '#e0245e']
+          ? [L('较昨日同期', 'vs yesterday'), `${changePct >= 0 ? '▲ +' : '▼ '}${Math.round(changePct * 100)}%`, changePct >= 0 ? OK : BAD]
           : share != null
             ? [L('蓝V占比', 'Verified share'), `${Math.round(share * 100)}%`, INK]
             : [L('未归因曝光', 'Unattributed'), V_.fmtCount(untracked), MUTE],
@@ -1282,10 +1284,10 @@
         const by = sy + 37;
         const bh = 34;
         font(g, 20, 700);
-        g.fillStyle = muted ? 'rgba(83,100,113,0.10)' : 'rgba(0,186,124,0.12)';
+        g.fillStyle = muted ? 'rgba(83,100,113,0.10)' : 'rgba(0,114,178,0.12)';
         rr(g, bx, by, subW, bh, bh / 2);
         g.fill();
-        g.fillStyle = muted ? MUTE : '#00a36c';
+        g.fillStyle = muted ? MUTE : OK;
         g.textBaseline = 'middle';
         g.fillText(sub, bx + 9, by + bh / 2 + 1);
         g.textBaseline = 'alphabetic';
@@ -1523,10 +1525,25 @@
       const tx = px + numW + 20;
       if (tx + pw <= rightX) {
         const ty = cy + 144;
-        g.fillStyle = up ? 'rgba(0, 186, 124, 0.13)' : 'rgba(224, 36, 94, 0.11)';
+        g.fillStyle = up ? 'rgba(0, 114, 178, 0.13)' : 'rgba(213, 94, 0, 0.13)';
         rr(g, tx, ty, pw, ph, ph / 2);
         g.fill();
-        g.fillStyle = up ? '#00a36c' : '#d62456';
+        if (!up) {
+          g.save();
+          g.beginPath();
+          rr(g, tx, ty, pw, ph, ph / 2);
+          g.clip();
+          g.strokeStyle = 'rgba(213, 94, 0, 0.28)';
+          g.lineWidth = 2;
+          for (let hx = tx - ph; hx < tx + pw + ph; hx += 8) {
+            g.beginPath();
+            g.moveTo(hx, ty + ph);
+            g.lineTo(hx + ph, ty);
+            g.stroke();
+          }
+          g.restore();
+        }
+        g.fillStyle = up ? OK : BAD;
         g.textBaseline = 'middle';
         g.fillText(pctLabel, tx + 13, ty + ph / 2 + 1);
         g.textBaseline = 'alphabetic';
@@ -2469,8 +2486,8 @@
 .cp-btn:hover { background: rgba(29,155,240,.12); border-color: rgba(29,155,240,.55); }
 .dk .cp-btn:hover { background: rgba(29,155,240,.2); border-color: rgba(29,155,240,.6); }
 .cp-btn:active { transform: scale(.97); }
-.cp-btn.ok { color: #00a36c; border-color: rgba(0,186,124,.4); background: rgba(0,186,124,.14); }
-.cp-btn.err { color: #c77700; border-color: rgba(199,119,0,.4); background: rgba(199,119,0,.14); }
+.cp-btn.ok { color: #0072B2; border-color: rgba(0,114,178,.4); background: rgba(0,114,178,.14); }
+.cp-btn.err { color: #d55e00; border-color: rgba(213,94,0,.4); background: rgba(213,94,0,.14); }
 .tpls { display: flex; flex-wrap: nowrap; gap: 6px; padding: 9px 2px 4px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
 .tpls::-webkit-scrollbar { display: none; }
 .tpl { position: relative; flex: 0 0 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0;
@@ -2542,7 +2559,7 @@
 }
 .ft { display: flex; align-items: center; gap: 10px; }
 .msg { flex: 1; font-size: 12px; color: #536471; min-height: 16px; }
-.msg.ok { color: #00a36c; } .msg.err { color: #c77700; }
+.msg.ok { color: #0072B2; } .msg.err { color: #d55e00; }
 button.b { height: 40px; padding: 0 16px; border-radius: 20px; font: 700 14px ${FONT}; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; flex: none;
   border: 1px solid #cfd9de; background: #fff; color: #0f1419; transition: background .15s, transform .1s, opacity .22s ease; }
 .dk button.b { background: transparent; color: #e7e9ea; border-color: #536471; }
